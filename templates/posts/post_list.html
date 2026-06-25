@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}صفحه اصلی{% endblock %}
+
+{% block extra_css %}
+<style>
+    .post-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        margin-bottom: 20px;
+        overflow: hidden;
+        backdrop-filter: blur(10px);
+        animation: fadeInUp .5s ease both;
+        transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+    }
+    .post-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-glow);
+    }
+    .post-card:nth-of-type(1) { animation-delay: .03s; }
+    .post-card:nth-of-type(2) { animation-delay: .08s; }
+    .post-card:nth-of-type(3) { animation-delay: .13s; }
+    .post-card:nth-of-type(4) { animation-delay: .18s; }
+    .post-card:nth-of-type(5) { animation-delay: .23s; }
+    .post-header {
+        display: flex;
+        align-items: center;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        gap: 10px;
+    }
+    .avatar {
+        width: 38px; height: 38px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--pink), var(--purple));
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.1rem;
+        overflow: hidden;
+        flex-shrink: 0;
+        transition: transform .25s ease;
+    }
+    .avatar:hover { transform: scale(1.08); }
+    .avatar img { width:100%; height:100%; object-fit:cover; }
+    .post-author-name { font-weight:600; font-size:0.88rem; color: var(--text); }
+    .post-date { font-size:0.75rem; color:var(--text-faint); margin-top:1px; }
+
+    .post-image { width:100%; max-height:480px; object-fit:cover; display:block; transition: transform .5s ease; }
+    .post-card:hover .post-image { transform: scale(1.03); }
+
+    .post-actions {
+        padding: 10px 14px 4px;
+        display: flex;
+        gap: 14px;
+        align-items: center;
+    }
+    .action-btn {
+        background: none; border: none;
+        font-size: 1.35rem; cursor: pointer;
+        padding: 0; line-height:1;
+        transition: transform 0.2s cubic-bezier(.34,1.56,.64,1);
+        color: var(--text);
+    }
+    .action-btn:hover { transform: scale(1.25) rotate(-6deg); }
+    .action-btn:active { transform: scale(1.4); }
+    .action-btn.liked { color: var(--pink); animation: heartPop .35s ease; }
+    @keyframes heartPop {
+        0%   { transform: scale(1); }
+        40%  { transform: scale(1.4); }
+        100% { transform: scale(1); }
+    }
+
+    .post-meta { padding: 6px 16px 14px; }
+    .post-likes { font-weight:600; font-size:0.88rem; margin-bottom:4px; color: var(--text); }
+    .post-caption { font-size:0.88rem; line-height:1.5; margin-bottom:4px; color: var(--text); }
+    .post-caption .author { font-weight:600; margin-left:4px; }
+    .view-comments-link {
+        color:var(--text-faint); font-size:0.82rem;
+        display:block; margin-bottom:3px;
+        transition: color .2s ease;
+    }
+    .view-comments-link:hover { color:var(--text-dim); text-decoration:none; }
+    .post-time { color:var(--text-faint); font-size:0.75rem; }
+
+    .empty-state {
+        text-align:center; padding:70px 20px; color:var(--text-dim);
+        animation: fadeInUp .5s ease both;
+    }
+    .empty-state .icon { font-size:3.5rem; margin-bottom:14px; }
+    .empty-state h3 { font-size:1.1rem; color:var(--text); margin-bottom:6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{% if posts %}
+    {% for post in posts %}
+    <div class="post-card">
+
+        <!-- هدر -->
+        <div class="post-header">
+            <a href="{% url 'accounts:user_profile' post.author.phone %}" class="avatar">
+                {% if post.author.profile.avatar %}
+                    <img src="{{ post.author.profile.avatar.url }}" alt="avatar">
+                {% else %}
+                    👤
+                {% endif %}
+            </a>
+            <div>
+                <a href="{% url 'accounts:user_profile' post.author.phone %}" class="post-author-name">{{ post.author.phone }}</a>
+                <div class="post-date">{{ post.created_at|date:"j F Y" }}</div>
+            </div>
+        </div>
+
+        <!-- تصویر -->
+        {% if post.image %}
+            <a href="{% url 'posts:posts_detail' post.slug %}">
+                <img src="{{ post.image.url }}" alt="post" class="post-image">
+            </a>
+        {% endif %}
+
+        <!-- دکمه‌های عملیات -->
+        <div class="post-actions">
+            {% if user.is_authenticated %}
+            <form method="post" action="{% url 'posts:like_post' %}" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="post_id" value="{{ post.id }}">
+                <button type="submit" class="action-btn" title="لایک">❤️</button>
+            </form>
+            {% else %}
+            <a href="{% url 'accounts:login' %}" class="action-btn" title="لایک">🤍</a>
+            {% endif %}
+            <a href="{% url 'posts:posts_detail' post.slug %}" class="action-btn" title="دیدگاه">💬</a>
+        </div>
+
+        <!-- اطلاعات -->
+        <div class="post-meta">
+            <div class="post-likes">{{ post.liked_count }} پسند</div>
+
+            {% if post.caption %}
+            <div class="post-caption">
+                <span class="author">{{ post.author.phone }}</span>{{ post.caption }}
+            </div>
+            {% endif %}
+
+            {% if post.comment_count > 0 %}
+            <a href="{% url 'posts:posts_detail' post.slug %}" class="view-comments-link">
+                مشاهده {{ post.comment_count }} دیدگاه
+            </a>
+            {% endif %}
+
+            <span class="post-time">{{ post.created_at|timesince }} پیش</span>
+        </div>
+
+    </div>
+    {% endfor %}
+
+{% else %}
+    <div class="empty-state">
+        <div class="icon">📷</div>
+        <h3>هنوز پستی وجود ندارد</h3>
+        <p>اولین نفری باشید که پست می‌گذارد!</p>
+    </div>
+{% endif %}
+
+{% endblock %}

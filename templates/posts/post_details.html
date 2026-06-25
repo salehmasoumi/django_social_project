@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+{% block title %}{{ post.author.phone }} — پست{% endblock %}
+
+{% block extra_css %}
+<style>
+    .back-link { font-size:0.85rem; color:var(--text-faint); display:inline-block; margin-bottom:14px; transition: color .2s ease; }
+    .back-link:hover { color:var(--text); text-decoration:none; transform: translateX(-2px); }
+
+    .detail-card { background:var(--surface); border:1px solid var(--border); border-radius:18px; overflow:hidden; backdrop-filter: blur(10px); animation: fadeInUp .5s ease both; }
+
+    .post-image-wrap { background:#000; text-align:center; }
+    .post-image-wrap img { max-width:100%; max-height:520px; object-fit:contain; display:block; margin:0 auto; }
+
+    .detail-header {
+        display:flex; align-items:center; gap:10px;
+        padding:14px 16px; border-bottom:1px solid var(--border);
+    }
+    .avatar {
+        width:38px; height:38px; border-radius:50%;
+        background:linear-gradient(135deg, var(--pink), var(--purple)); display:flex; align-items:center; justify-content:center;
+        font-size:1.1rem; overflow:hidden; flex-shrink:0;
+        transition: transform .25s ease;
+    }
+    .avatar:hover { transform: scale(1.08); }
+    .avatar img { width:100%; height:100%; object-fit:cover; }
+    .author-name { font-weight:600; font-size:0.9rem; color:var(--text); text-decoration:none; }
+    .post-date-text { font-size:0.75rem; color:var(--text-faint); margin-top:1px; }
+
+    .delete-btn-form { margin-right:auto; }
+    .delete-icon-btn {
+        background:none; border:none; color:var(--text-faint); cursor:pointer;
+        font-size:0.95rem; padding:4px;
+        transition: transform .2s ease, color .2s ease;
+    }
+    .delete-icon-btn:hover { color:var(--danger); transform: scale(1.15) rotate(-6deg); }
+
+    .detail-caption {
+        padding:12px 16px; font-size:0.9rem; line-height:1.6;
+        border-bottom:1px solid var(--border); color: var(--text);
+    }
+    .detail-caption .author { font-weight:600; margin-left:6px; }
+
+    .detail-stats {
+        padding:10px 16px; border-bottom:1px solid var(--border);
+        display:flex; gap:20px;
+    }
+    .detail-stats span { font-size:0.85rem; color:var(--text-dim); }
+    .detail-stats strong { color:var(--text); }
+
+    /* کامنت‌ها */
+    .comments-wrap { padding:0 16px; }
+    .comments-title { font-weight:600; font-size:0.9rem; padding:12px 0 10px; color: var(--text); }
+
+    .comment-row { display:flex; gap:10px; margin-bottom:14px; align-items:flex-start; animation: fadeInUp .4s ease both; }
+    .c-avatar {
+        width:30px; height:30px; border-radius:50%;
+        background:var(--surface-strong); border: 1px solid var(--border); display:flex; align-items:center; justify-content:center;
+        font-size:0.85rem; flex-shrink:0;
+        transition: transform .2s ease;
+    }
+    .c-avatar:hover { transform: scale(1.1); }
+    .c-body { flex:1; }
+    .c-user { font-weight:600; font-size:0.83rem; color:var(--text); text-decoration:none; }
+    .c-text { font-size:0.85rem; margin-top:2px; line-height:1.5; color: var(--text); }
+    .c-time { font-size:0.73rem; color:var(--text-faint); margin-top:3px; }
+    .c-actions { display:flex; gap:10px; margin-top:3px; }
+    .c-actions a, .c-actions button {
+        font-size:0.73rem; color:var(--text-faint); background:none; border:none;
+        cursor:pointer; padding:0; font-family:inherit;
+        transition: color .2s ease;
+    }
+    .c-actions button:hover, .c-actions a:hover { color:var(--danger); }
+
+    .replies {
+        margin-right:40px; margin-top:10px;
+        border-right:2px solid var(--border); padding-right:10px;
+    }
+
+    .no-comments { text-align:center; padding:24px 0; color:var(--text-faint); font-size:0.85rem; animation: fadeInUp .4s ease both; }
+
+    /* فرم کامنت */
+    .comment-form-row {
+        display:flex; align-items:center; gap:10px;
+        padding:12px 16px; border-top:1px solid var(--border);
+    }
+    .comment-input {
+        flex:1; border:none; outline:none;
+        font-size:0.9rem; background:transparent; color: var(--text);
+        font-family:inherit; direction:rtl;
+    }
+    .comment-input::placeholder { color: var(--text-faint); }
+    .comment-send {
+        background:none; border:none;
+        color:var(--pink); font-weight:700; font-size:0.9rem;
+        cursor:pointer; font-family:inherit; white-space:nowrap;
+        transition: color .2s ease, transform .2s ease;
+    }
+    .comment-send:hover { color:var(--purple); transform: scale(1.05); }
+    .comment-send:active { transform: scale(.95); }
+    .comment-send:disabled { color:var(--text-faint); cursor:default; transform:none; }
+    .login-to-comment {
+        padding:12px 16px; border-top:1px solid var(--border);
+        text-align:center; font-size:0.83rem; color:var(--text-dim);
+    }
+    .reply-link { font-size:0.73rem; color:var(--text-faint); background:none; border:none; cursor:pointer; padding:0; transition: color .2s ease; }
+    .reply-link:hover { color: var(--pink); }
+    .reply-form { display:none; margin-top:8px; opacity: 0; transform: translateY(-6px); transition: opacity .25s ease, transform .25s ease; }
+    .reply-form.active { display:flex; gap:8px; opacity: 1; transform: translateY(0); }
+    .reply-form input {
+        flex:1; border:1px solid var(--border); border-radius:8px; padding:6px 10px;
+        font-size:0.82rem; font-family:inherit; direction:rtl; outline:none;
+        background: var(--surface-strong); color: var(--text);
+        transition: border-color .2s ease;
+    }
+    .reply-form input:focus { border-color: var(--purple); }
+    .reply-form button {
+        background:linear-gradient(120deg, var(--pink), var(--purple)); color:#fff; border:none; border-radius:8px;
+        padding:6px 12px; font-size:0.78rem; cursor:pointer; font-family:inherit; font-weight:600;
+        transition: transform .2s ease;
+    }
+    .reply-form button:hover { transform: translateY(-2px); }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<a href="{% url 'posts:post_list' %}" class="back-link">← بازگشت به خانه</a>
+
+<div class="detail-card">
+
+    <!-- تصویر -->
+    {% if post.image %}
+    <div class="post-image-wrap">
+        <img src="{{ post.image.url }}" alt="post image">
+    </div>
+    {% endif %}
+
+    <!-- هدر نویسنده -->
+    <div class="detail-header">
+        <a href="{% url 'accounts:user_profile' post.author.phone %}" class="avatar">
+            {% if post.author.profile.avatar %}
+                <img src="{{ post.author.profile.avatar.url }}" alt="avatar">
+            {% else %}
+                👤
+            {% endif %}
+        </a>
+        <div>
+            <a href="{% url 'accounts:user_profile' post.author.phone %}" class="author-name">{{ post.author.phone }}</a>
+            <div class="post-date-text">{{ post.created_at|date:"j F Y — H:i" }}</div>
+        </div>
+
+        {% if post.author == user %}
+        <form method="post" action="{% url 'posts:delete_post' post.slug %}" class="delete-btn-form"
+              onsubmit="return confirm('آیا از حذف این پست مطمئن هستید؟');">
+            {% csrf_token %}
+            <button type="submit" class="delete-icon-btn" title="حذف پست">🗑️</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <!-- کپشن -->
+    {% if post.caption %}
+    <div class="detail-caption">
+        <span class="author">{{ post.author.phone }}</span>{{ post.caption }}
+    </div>
+    {% endif %}
+
+    <!-- آمار -->
+    <div class="detail-stats">
+        <span>❤️ <strong>{{ post.liked_count }}</strong> پسند</span>
+        <span>💬 <strong>{{ post.comment_count }}</strong> دیدگاه</span>
+    </div>
+
+    <!-- دکمه لایک -->
+    {% if user.is_authenticated %}
+    <div style="padding:10px 16px; border-bottom:1px solid var(--border);">
+        <form method="post" action="{% url 'posts:like_post' %}" style="display:inline;">
+            {% csrf_token %}
+            <input type="hidden" name="post_id" value="{{ post.id }}">
+            <button type="submit" class="btn btn-outline" style="font-size:0.88rem; padding:6px 16px;">
+                ❤️ لایک
+            </button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- کامنت‌ها -->
+    <div class="comments-wrap">
+        <div class="comments-title">دیدگاه‌ها</div>
+
+        {% if comments %}
+            {% for comment in comments %}
+            <div class="comment-row">
+                <div class="c-avatar">👤</div>
+                <div class="c-body">
+                    <a href="{% url 'accounts:user_profile' comment.user.phone %}" class="c-user">{{ comment.user.phone }}</a>
+                    <div class="c-text">{{ comment.text }}</div>
+                    <div class="c-time">{{ comment.created_at|timesince }} پیش</div>
+
+                    {% if user.is_authenticated %}
+                    <div class="c-actions">
+                        <button type="button" class="reply-link" onclick="toggleReplyForm('{{ comment.id }}')">پاسخ</button>
+                        {% if comment.user == user %}
+                        <form method="post" action="{% url 'posts:delete_comment' comment.id %}"
+                              onsubmit="return confirm('آیا از حذف این دیدگاه مطمئن هستید؟');">
+                            {% csrf_token %}
+                            <button type="submit">حذف</button>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                    <form method="post" action="{% url 'posts:add_comment' post.slug %}"
+                          class="reply-form" id="reply-form-{{ comment.id }}">
+                        {% csrf_token %}
+                        <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                        <input type="text" name="text" placeholder="پاسخ به {{ comment.user.phone }}..." required>
+                        <button type="submit">ارسال</button>
+                    </form>
+                    {% endif %}
+
+                    {% if comment.children %}
+                    <div class="replies">
+                        {% for reply in comment.children %}
+                        <div class="comment-row" style="margin-bottom:10px;">
+                            <div class="c-avatar" style="width:24px;height:24px;font-size:0.75rem;">👤</div>
+                            <div class="c-body">
+                                <a href="{% url 'accounts:user_profile' reply.user.phone %}" class="c-user">{{ reply.user.phone }}</a>
+                                <div class="c-text">{{ reply.text }}</div>
+                                <div class="c-time">{{ reply.created_at|timesince }} پیش</div>
+                                {% if reply.user == user %}
+                                <div class="c-actions">
+                                    <form method="post" action="{% url 'posts:delete_comment' reply.id %}"
+                                          onsubmit="return confirm('آیا از حذف این دیدگاه مطمئن هستید؟');">
+                                        {% csrf_token %}
+                                        <button type="submit">حذف</button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-comments">اولین نفری باشید که دیدگاه می‌گذارید 💬</div>
+        {% endif %}
+    </div>
+
+    <!-- فرم کامنت اصلی -->
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'posts:add_comment' post.slug %}" class="comment-form-row">
+        {% csrf_token %}
+        <span style="font-size:1.2rem;">😊</span>
+        <input type="text" name="text" class="comment-input" placeholder="دیدگاه خود را بنویسید..." required maxlength="2000">
+        <button type="submit" class="comment-send">ارسال</button>
+    </form>
+    {% else %}
+    <div class="login-to-comment">
+        برای ارسال دیدگاه <a href="{% url 'accounts:login' %}">وارد شوید</a>
+    </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleReplyForm(commentId) {
+    const form = document.getElementById('reply-form-' + commentId);
+    if (form) {
+        form.classList.toggle('active');
+    }
+}
+</script>
+{% endblock %}

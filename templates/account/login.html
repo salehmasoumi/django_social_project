@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}ورود{% endblock %}
+
+{% block content %}
+<div style="max-width:400px; margin:0 auto;">
+
+    <div class="card">
+        <h2 class="text-center" style="margin-bottom:24px; font-size:1.4rem;">ورود به حساب کاربری</h2>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="id_phone">شماره موبایل</label>
+                <input type="tel" id="id_phone" name="phone"
+                       maxlength="15" placeholder="09xxxxxxxxx"
+                       value="{{ form.phone.value|default:'' }}" required>
+                {% if form.phone.errors %}
+                    <span class="field-error">{{ form.phone.errors|join:" | " }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_password">رمز عبور</label>
+                <input type="password" id="id_password" name="password"
+                       placeholder="رمز عبور" required>
+                {% if form.password.errors %}
+                    <span class="field-error">{{ form.password.errors|join:" | " }}</span>
+                {% endif %}
+            </div>
+
+            <div class="mt-8" style="text-align:left;">
+                <a href="{% url 'accounts:password_reset' %}" style="font-size:0.82rem; color:var(--text-faint);">
+                    رمز عبور را فراموش کرده‌اید؟
+                </a>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full mt-16">ورود</button>
+        </form>
+    </div>
+
+    <div class="card text-center">
+        <span class="text-muted">حساب کاربری ندارید؟</span>
+        <a href="{% url 'accounts:register' %}" style="font-weight:600; margin-right:4px;">ثبت‌نام کنید</a>
+    </div>
+
+</div>
+{% endblock %}

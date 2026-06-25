@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}ویرایش پروفایل{% endblock %}
+
+{% block content %}
+<div style="max-width:480px; margin:0 auto;">
+
+    <div class="card">
+        <h2 class="text-center" style="margin-bottom:24px; font-size:1.4rem;">ویرایش پروفایل</h2>
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="id_avatar">تصویر پروفایل</label>
+                {{ form.avatar }}
+                {% if form.avatar.errors %}
+                    <span class="field-error">{{ form.avatar.errors|join:" | " }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_full_name">نام و نام خانوادگی</label>
+                {{ form.full_name }}
+                {% if form.full_name.errors %}
+                    <span class="field-error">{{ form.full_name.errors|join:" | " }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_bio">بیوگرافی</label>
+                {{ form.bio }}
+                {% if form.bio.errors %}
+                    <span class="field-error">{{ form.bio.errors|join:" | " }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_birth_date">تاریخ تولد</label>
+                {{ form.birth_date }}
+                {% if form.birth_date.errors %}
+                    <span class="field-error">{{ form.birth_date.errors|join:" | " }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_location">موقعیت مکانی</label>
+                {{ form.location }}
+                {% if form.location.errors %}
+                    <span class="field-error">{{ form.location.errors|join:" | " }}</span>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-error">{{ form.non_field_errors|join:" | " }}</div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-full mt-16">ذخیره تغییرات</button>
+        </form>
+    </div>
+
+    <div class="text-center mt-8">
+        <a href="{% url 'accounts:profile' %}" class="text-muted">← بازگشت به پروفایل</a>
+    </div>
+
+</div>
+{% endblock %}

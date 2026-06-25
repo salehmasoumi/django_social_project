@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}پست جدید{% endblock %}
+
+{% block extra_css %}
+<style>
+    .image-preview-wrap {
+        width: 100%;
+        border: 2px dashed var(--border);
+        border-radius: 14px;
+        text-align: center;
+        padding: 24px;
+        margin-bottom: 14px;
+        cursor: pointer;
+        transition: border-color 0.25s ease, background 0.25s ease, transform .2s ease;
+        background: var(--surface);
+    }
+    .image-preview-wrap:hover { border-color: var(--purple); background: var(--surface-strong); transform: translateY(-2px); }
+    .image-preview-wrap img {
+        max-width: 100%;
+        max-height: 320px;
+        border-radius: 10px;
+        display: none;
+        margin: 0 auto 10px;
+        animation: popIn .4s ease both;
+    }
+    .image-preview-wrap .placeholder-text { color: var(--text-dim); font-size: 0.88rem; transition: color .2s ease; }
+    .image-preview-wrap input[type="file"] { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:500px; margin:0 auto;">
+    <div class="card">
+        <h2 class="text-center" style="margin-bottom:24px; font-size:1.4rem;">ساخت پست جدید</h2>
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            <label class="image-preview-wrap" for="id_image">
+                <img id="image-preview" src="" alt="پیش‌نمایش تصویر">
+                <div class="placeholder-text" id="placeholder-text">📷 برای انتخاب تصویر کلیک کنید (اختیاری)</div>
+                {{ form.image }}
+            </label>
+            {% if form.image.errors %}
+                <span class="field-error">{{ form.image.errors|join:" | " }}</span>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="id_caption">کپشن</label>
+                {{ form.caption }}
+                {% if form.caption.errors %}
+                    <span class="field-error">{{ form.caption.errors|join:" | " }}</span>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-error">{{ form.non_field_errors|join:" | " }}</div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary btn-full mt-16">انتشار پست</button>
+        </form>
+    </div>
+
+    <div class="text-center mt-8">
+        <a href="{% url 'posts:post_list' %}" class="text-muted">← بازگشت به خانه</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const imageInput = document.getElementById('id_image');
+    const imagePreview = document.getElementById('image-preview');
+    const placeholderText = document.getElementById('placeholder-text');
+
+    if (imageInput) {
+        imageInput.addEventListener('change', function () {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    placeholderText.textContent = '✓ تصویر انتخاب شد — برای تغییر کلیک کنید';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+</script>
+{% endblock %}
